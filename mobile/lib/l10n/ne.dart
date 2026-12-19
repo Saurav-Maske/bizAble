@@ -2423,4 +2423,48 @@ const ne = <String, String>{
       'जुनसुकै बेला रोक्न “खारेज गर्नुहोस्” भन्नुहोस्।',
   'Okay, cancelled. Nothing was saved; what is filled in stays on screen.':
       'ठिक छ, खारेज गरियो। केही सेभ भएन; भरिएको कुरा स्क्रिनमै छ।',
+  // Simplified home: four boxes and the big mic.
+  'Sample business':
+      'नमुना व्यवसाय',
+  'Overview. Today’s sales {amount}.':
+      'सारांश। आजको बिक्री {amount}।',
+  'Overview. Your profit, sales and expenses, stock alerts and quick actions.':
+      'सारांश। तपाईंको नाफा, बिक्री र खर्च, स्टक सूचना र छिटो काम।',
+  'Sales and purchases. Everything you sold, bought and paid for.':
+      'बिक्री र खरिद। तपाईंले बेचेको, किनेको र तिरेको सबै।',
+  'Inventory. Your products and how many are left.':
+      'सामान। तपाईंका सामान र कति बाँकी छन्।',
+  'Home. Tap the big button at the bottom and say what you sold or bought. Above the conversation: Overview, Sales & Purchases, Inventory and Profile.':
+      'गृहपृष्ठ। तलको ठूलो बटन थिच्नुहोस् र के बेच्नुभयो वा किन्नुभयो भन्नुहोस्। कुराकानीको माथि: सारांश, बिक्री र खरिद, सामान र प्रोफाइल।',
+  'Namaste {name}! Tap the big button below and tell me what you sold or bought.':
+      'नमस्ते {name}! तलको ठूलो बटन थिच्नुहोस् र के बेच्नुभयो वा किन्नुभयो भन्नुहोस्।',
+  'Done speaking':
+      'बोलिसकें',
+  'Listening in {language}… Tap the button when you’re done. {seconds} s':
+      '{language}मा सुन्दैछु… बोलिसकेपछि बटन थिच्नुहोस्। {seconds} सेकेन्ड',
+  'Tap to speak':
+      'बोल्न थिच्नुहोस्',
+  'Stop listening':
+      'सुन्न रोक्नुहोस्',
+  'Close the typing box':
+      'टाइप गर्ने ठाउँ बन्द गर्नुहोस्',
+  'Type instead':
+      'बरु टाइप गर्नुहोस्',
+  // Voice & speech settings.
+  'Voice and speech settings. Speaking speed {rate}.':
+      'आवाज र बोलीका सेटिङ। बोल्ने गति {rate}।',
+  'How BizAble speaks and listens':
+      'BizAble कसरी बोल्छ र सुन्छ',
+  'Speaking':
+      'बोल्ने',
+  'Speaking to BizAble works in the phone app. Here you can type instead.':
+      'BizAble सँग बोल्ने सुविधा फोन एपमा चल्छ। यहाँ बरु टाइप गर्न सक्नुहुन्छ।',
+  'Nepali voice':
+      'नेपाली आवाज',
+  'Speaking speed, online voice and voice input':
+      'बोल्ने गति, अनलाइन आवाज र आवाजबाट लेख्ने',
+  'Online voice':
+      'अनलाइन आवाज',
+  'Voice input':
+      'आवाजबाट लेख्ने',
 };

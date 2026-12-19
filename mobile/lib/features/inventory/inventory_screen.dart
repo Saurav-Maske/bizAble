@@ -25,9 +25,12 @@ Color productTint(ProductVisual visual) => switch (visual) {
 };
 
 class InventoryScreen extends StatefulWidget {
-  const InventoryScreen({super.key, required this.appState});
+  const InventoryScreen({super.key, required this.appState, this.onBack});
 
   final AppState appState;
+
+  /// Simplified opens this page from a box on its home: a way back to it.
+  final VoidCallback? onBack;
 
   @override
   State<InventoryScreen> createState() => _InventoryScreenState();
@@ -73,6 +76,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
       children: [
         PageHeader(
           title: tr('Inventory'),
+          onBack: widget.onBack,
           actions: [
             if (app.connected) ...[
               BizButton(

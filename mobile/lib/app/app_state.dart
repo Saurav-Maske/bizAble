@@ -159,6 +159,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Simplified: a box's page was closed, so the conversation is in front again. Nothing
+  /// to redraw; the next "View all" then counts as a change.
+  void backToConversation() => _tab = MainTab.home;
+
+  /// Simplified greets the owner aloud once each time the app opens.
+  bool greeted = false;
+
   // ---- Accessibility preferences ----
 
   bool get highContrast => _highContrast;

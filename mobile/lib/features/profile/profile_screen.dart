@@ -5,7 +5,7 @@ import '../../app/biz_able_theme.dart';
 import '../../app/biz_scaffold.dart';
 import '../../app/phone_settings.dart';
 import '../../ui/nepali_voice_note.dart';
-import '../../ui/online_voice_switch.dart';
+import '../settings/voice_screen.dart';
 import '../../ui/biz_icon.dart';
 import '../../ui/feedback.dart';
 import '../../ui/widgets.dart';
@@ -17,9 +17,12 @@ import '../voice/voice_fill_ui.dart';
 import '../../l10n/l10n.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.appState});
+  const ProfileScreen({super.key, required this.appState, this.onBack});
 
   final AppState appState;
+
+  /// Simplified opens this page from a box on its home: a way back to it.
+  final VoidCallback? onBack;
 
   Future<void> _chooseLanguage(BuildContext context) async {
     await showModalBottomSheet<void>(
@@ -85,13 +88,6 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
             ),
-            if (appState.onlineVoiceOffered) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: Align(alignment: Alignment.centerLeft, child: Eyebrow(tr('Voice'))),
-              ),
-              OnlineVoiceSwitch(appState: appState, padding: const EdgeInsets.symmetric(horizontal: 20)),
-            ],
             const SizedBox(height: 12),
           ],
           ),
@@ -222,7 +218,7 @@ class ProfileScreen extends StatelessWidget {
 
     return Column(
       children: [
-        PageHeader(title: tr('Profile')),
+        PageHeader(title: tr('Profile'), onBack: onBack),
         Expanded(
           child: ListView(
             padding: EdgeInsets.fromLTRB(
@@ -340,15 +336,16 @@ class ProfileScreen extends StatelessWidget {
                 item(
                   BizIcons.language,
                   tr('Language and dates'),
-                  appState.onlineVoiceOffered ? tr('App language, calendar and online voice') : tr('App language and calendar'),
+                  tr('App language and calendar'),
                   () => _chooseLanguage(context),
                   value: '${appState.language.label} · ${appState.bikramSambat ? tr('BS') : tr('AD')}',
                 ),
                 item(
                   BizIcons.volume,
                   tr('Voice & speech'),
-                  tr('Read-aloud settings'),
-                  () => openAccessibility(context, appState),
+                  tr('Speaking speed, online voice and voice input'),
+                  () => openVoiceSettings(context, appState),
+                  value: VoiceScreen.rateLabel(appState.speechRate),
                 ),
               ]),
               section(tr('Tools & support'), [

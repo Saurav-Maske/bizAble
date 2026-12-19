@@ -25,6 +25,8 @@ import 'package:biz_able_mobile/domain/invoice.dart';
 import 'package:biz_able_mobile/features/assistant/demo_entry_interpreter.dart';
 import 'package:biz_able_mobile/features/invoices/invoice_paper.dart';
 import 'package:biz_able_mobile/features/purchases/buy_screen.dart';
+import 'package:biz_able_mobile/features/settings/accessibility_screen.dart';
+import 'package:biz_able_mobile/features/settings/voice_screen.dart';
 import 'package:biz_able_mobile/features/invoices/invoices_screen.dart' show SellScreen;
 import 'package:biz_able_mobile/features/invoices/form_tagger.dart';
 import 'package:biz_able_mobile/features/invoices/voice_fill.dart';
@@ -288,6 +290,166 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ColorFiltered), findsOneWidget);
     expect(find.textContaining('than this time last month'), findsNothing);
+  });
+
+  /// Records what the phone is asked to say, and tells the app each is said.
+  List<String> recordSpeech(WidgetTester tester) {
+    final said = <String>[];
+    const voice = MethodChannel('bizable/speech');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(voice, (call) async {
+      if (call.method == 'speak' || call.method == 'play') {
+        if (call.arguments case {'text': final String text}) said.add(text);
+        scheduleMicrotask(() => messenger.handlePlatformMessage(
+              voice.name,
+              voice.codec.encodeMethodCall(const MethodCall('done')),
+              (_) {},
+            ));
+      }
+      return null;
+    });
+    return said;
+  }
+
+  /// Simplified's big round mic (a demo where the phone can't turn speech into text).
+  Finder bigMic() => find.bySemanticsLabel(RegExp(r'^(Speak to the assistant|Open voice input demo)$'));
+
+  testWidgets('Simplified is one page: four boxes, the conversation, a big mic and no bar', (tester) async {
+    final appState = await pumpApp(tester, const Size(390, 844));
+    final said = recordSpeech(tester);
+    appState.setSimple(true);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FloatingNavBar), findsNothing);
+    expect(find.byType(PageView), findsNothing);
+    for (final box in ['Overview', 'Sales & Purchases', 'Inventory', 'Profile']) {
+      expect(find.text(box), findsOneWidget, reason: box);
+    }
+    // The conversation is started, and said aloud though Voice Assisted is off.
+    final greeting = tr('Namaste {name}! Tap the big button below and tell me what you sold or bought.',
+        {'name': appState.business.firstName});
+    expect(find.text(greeting), findsOneWidget);
+    expect(said, [greeting]);
+    // The big button sits in the middle, below the conversation.
+    final mic = tester.getRect(bigMic());
+    expect(mic.width, greaterThanOrEqualTo(80));
+    expect(mic.center.dx, closeTo(195, 1));
+    expect(mic.top, greaterThan(tester.getRect(find.text(greeting)).bottom));
+    // Today's sales are on the Overview box: the only number on the page.
+    expect(find.text('रु 9,800'), findsOneWidget);
+    expect(find.textContaining('रु'), findsOneWidget);
+
+    // Back to Standard and back again: greeted once each time the app opens.
+    appState.setSimple(false);
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingNavBar), findsOneWidget);
+    appState.setSimple(true);
+    await tester.pumpAndSettle();
+    expect(said, hasLength(1));
+  });
+
+  testWidgets('Simplified: each box opens its page, and back returns to the conversation', (tester) async {
+    final appState = await pumpApp(tester, const Size(390, 844));
+    appState.setSimple(true);
+    await tester.pumpAndSettle();
+
+    Future<void> back() async {
+      await tester.tap(find.bySemanticsLabel(tr('Go back')).last);
+      await tester.pumpAndSettle();
+      expect(bigMic(), findsOneWidget);
+    }
+
+    await tester.tap(find.text('Sales & Purchases'));
+    await tester.pumpAndSettle();
+    expect(find.text(tr('Search sales and purchases')), findsOneWidget);
+    await back();
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Accessibility & display'), findsOneWidget);
+    await back();
+
+    // Overview has the numbers, none folded away, and its "View all" opens Inventory.
+    await tester.tap(find.text('Overview'));
+    await tester.pumpAndSettle();
+    expect(find.text('Today’s sales'), findsOneWidget);
+    expect(find.text('3 sales'), findsOneWidget);
+    await tester.ensureVisible(find.text('View all'));
+    await tester.tap(find.text('View all'));
+    await tester.pumpAndSettle();
+    expect(find.text(tr('Search products')), findsOneWidget);
+    await back();
+    // Only Inventory was open: one back and the conversation is there.
+    expect(find.text('Today’s sales'), findsNothing);
+
+    // And again: "View all" still opens it the second time.
+    await tester.tap(find.text('Overview'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('View all'));
+    await tester.tap(find.text('View all'));
+    await tester.pumpAndSettle();
+    expect(find.text(tr('Search products')), findsOneWidget);
+    await back();
+  });
+
+  testWidgets('Simplified: the big button listens, and the answer is said aloud', (tester) async {
+    final speech = SpeechInput(backend: _FakeSpeech('दुई वटा बटुवा र एउटा झोला बेचें'));
+    final appState = await pumpApp(tester, const Size(390, 844), speechInput: speech);
+    await speech.prepare();
+    appState.setLanguage(AppLanguage.nepali);
+    appState.setSimple(true);
+    await tester.pumpAndSettle();
+    final said = recordSpeech(tester);
+
+    await tester.tap(find.bySemanticsLabel(tr('Speak to the assistant')));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(tr('Done speaking')), findsOneWidget);
+    expect(find.bySemanticsLabel(tr('Stop listening')), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(tr('Done speaking')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text(tr('Record {count} items', {'count': '2'})), findsOneWidget);
+    expect(appState.voice, isFalse);
+    expect(said, isNotEmpty);
+
+    // Typing is there too, beside the big button.
+    await tester.tap(find.bySemanticsLabel(tr('Type instead')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    appState.setLanguage(AppLanguage.english);
+  });
+
+  testWidgets('Profile: Accessibility and Voice & speech open different pages', (tester) async {
+    final appState = await pumpApp(tester, const Size(390, 844));
+    await tester.tap(navTooltip('Profile'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Accessibility & display'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccessibilityScreen), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('Speech rate'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Go back').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Voice & speech'));
+    await tester.tap(find.text('Voice & speech'));
+    await tester.pumpAndSettle();
+    expect(find.text('How BizAble speaks and listens'), findsOneWidget);
+    expect(find.text('Speech rate'), findsOneWidget);
+    expect(find.byType(VoiceScreen), findsOneWidget);
+    expect(find.byType(AccessibilityScreen), findsNothing);
+    // The speed chosen here shows on the Profile row.
+    await tester.tap(find.text('Normal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Slow').last);
+    await tester.pumpAndSettle();
+    expect(appState.speechRate, 0.75);
+    await tester.tap(find.bySemanticsLabel('Go back').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Slow'), findsOneWidget);
   });
 
   testWidgets('Home shows today from the sample business', (tester) async {
