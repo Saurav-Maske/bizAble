@@ -29,9 +29,12 @@ enum _Period {
 }
 
 class TransactionsScreen extends StatefulWidget {
-  const TransactionsScreen({super.key, required this.appState});
+  const TransactionsScreen({super.key, required this.appState, this.onBack});
 
   final AppState appState;
+
+  /// Simplified opens this page from a box on its home: a way back to it.
+  final VoidCallback? onBack;
 
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
@@ -224,6 +227,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       children: [
         PageHeader(
           title: tr('Sales & Purchases'),
+          onBack: widget.onBack,
           actions: [
             BizButton(
               label: tr('Add'),
@@ -261,7 +265,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   title: Fmt.dayLabel(item, today),
                   subtitle:
                       plural(count, '{n} record', '{n} records'),
-                  trailing: Text(
+                  // Simplified: the numbers are in Overview.
+                  trailing: app.simple ? null : Text(
                     Fmt.signedRs(net, positive: net >= 0),
                     style: TextStyle(
                       color: net >= 0 ? p.success : p.error,

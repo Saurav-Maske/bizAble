@@ -19,15 +19,19 @@ import '../orders/order_sheet.dart';
 import '../../l10n/l10n.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.appState});
+  const HomeScreen({super.key, required this.appState, this.onBack});
 
   final AppState appState;
+
+  /// Simplified opens this page as Overview, from a box on its home: the one place with
+  /// the numbers, so nothing here is folded away, and a way back.
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final m = appState.metrics;
-    final simple = appState.simple;
+    final simple = appState.simple && onBack == null;
     final today = m.todayTotals;
     final month = m.monthToDate;
     final lastMonth = m.lastMonthToDate;
@@ -147,7 +151,7 @@ class HomeScreen extends StatelessWidget {
     // The shop and the bell stay at the top; the profit scrolls away under them.
     return Column(
       children: [
-        _TopBar(appState: appState),
+        _TopBar(appState: appState, onBack: onBack),
         Expanded(
           child: !appState.connected
               ? list
@@ -256,9 +260,10 @@ class _MoneyCards extends StatelessWidget {
 
 /// The shop, a greeting and the bell: fixed at the top of Home.
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.appState});
+  const _TopBar({required this.appState, this.onBack});
 
   final AppState appState;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -271,6 +276,15 @@ class _TopBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
           child: Row(
                 children: [
+                  if (onBack != null)
+                    BizIconButton(
+                      icon: BizIcons.arrow,
+                      iconTurns: 0.5,
+                      light: true,
+                      label: tr('Go back'),
+                      onPressed: onBack,
+                    )
+                  else
                   Container(
                     width: 48,
                     height: 48,
@@ -308,7 +322,9 @@ class _TopBar extends StatelessWidget {
                         Semantics(
                           header: true,
                           child: Text(
-                            appState.simple
+                            onBack != null
+                                ? tr('Overview')
+                                : appState.simple
                                 ? tr('Your dashboard')
                                 : tr('Here’s your business today'),
                             style: const TextStyle(

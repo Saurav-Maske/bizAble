@@ -17,9 +17,12 @@ import '../voice/voice_fill_ui.dart';
 import '../../l10n/l10n.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.appState});
+  const ProfileScreen({super.key, required this.appState, this.onBack});
 
   final AppState appState;
+
+  /// Simplified opens this page from a box on its home: a way back to it.
+  final VoidCallback? onBack;
 
   Future<void> _chooseLanguage(BuildContext context) async {
     await showModalBottomSheet<void>(
@@ -222,7 +225,7 @@ class ProfileScreen extends StatelessWidget {
 
     return Column(
       children: [
-        PageHeader(title: tr('Profile')),
+        PageHeader(title: tr('Profile'), onBack: onBack),
         Expanded(
           child: ListView(
             padding: EdgeInsets.fromLTRB(

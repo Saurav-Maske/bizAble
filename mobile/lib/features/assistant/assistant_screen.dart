@@ -157,9 +157,17 @@ class _AdviceTurn extends _Turn {
 enum _Voice { idle, listening, working }
 
 class AssistantScreen extends StatefulWidget {
-  const AssistantScreen({super.key, required this.appState});
+  const AssistantScreen({super.key, required this.appState, this.header, this.bigMic = false});
 
   final AppState appState;
+
+  /// In place of the page's title: Simplified's shop name and boxes.
+  final Widget? header;
+
+  /// Simplified's home: one big round button in the middle opens the mic (typing is a
+  /// small button beside it), the greeting is said aloud when the app opens, and an
+  /// answer to something said is said aloud too.
+  final bool bigMic;
 
   @override
   State<AssistantScreen> createState() => _AssistantScreenState();
@@ -178,10 +186,35 @@ class _AssistantScreenState extends State<AssistantScreen> {
   int _seconds = 0;
   Timer? _tick;
 
+  /// The last message was spoken, not typed.
+  bool _byVoice = false;
+
+  /// Simplified: the box to type in is open.
+  bool _typing = false;
+
+  /// Answers are said aloud: with Voice Assisted, or in Simplified when the owner spoke.
+  bool get _aloud => app.voice || (widget.bigMic && _byVoice);
+
+  @override
+  void initState() {
+    super.initState();
+    // Simplified starts the conversation: the greeting is said once each time the app opens.
+    if (widget.bigMic && !app.greeted) {
+      app.greeted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) app.talk(_greeting, always: true);
+      });
+    }
+  }
+
 
   AppState get app => widget.appState;
 
-  String get _greeting => app.simple
+  String get _greeting => widget.bigMic
+      ? tr('Namaste {name}! Tap the big button below and tell me what you sold or bought.', {
+          'name': app.business.firstName,
+        })
+      : app.simple
       ? tr('How can I help?')
       : tr('Namaste {name}! What would you like help with today?', {
           'name': app.business.firstName,
@@ -277,7 +310,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       });
       // The answer, said only with Voice Assisted. Nothing more is asked by voice here:
       // a sale or a purchase opens its own screen, which does the asking.
-      if (app.voice) app.speak(_speechOf(_turns.last));
+      if (_aloud) app.speak(_speechOf(_turns.last));
       _scrollToEnd();
     });
   }
@@ -317,7 +350,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       final report = await b.shop.insights(language: app.language.code, question: message);
       if (!mounted) return;
       setState(() => turn.report = report);
-      if (app.voice) app.speak(report.speech);
+      if (_aloud) app.speak(report.speech);
     } on ApiException catch (e) {
       if (mounted) setState(() => turn.failed = e.message);
     } catch (_) {
@@ -372,8 +405,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
   /// it before listening again).
   void _say(String text, {bool aloud = false}) {
     setState(() => _turns.add(_ReplyTurn(text)));
-    if (aloud) {
-      app.talk(text);
+    if (aloud || (widget.bigMic && _byVoice)) {
+      app.talk(text, always: widget.bigMic);
     } else if (app.voice) {
       app.speak(text);
     }
@@ -443,6 +476,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     }
     if (!mounted) return;
     setState(() => _voice = _Voice.idle);
+    _byVoice = true;
     if (failed != null) {
       _say(tr('Voice input stopped working on this phone. Please type instead.'));
     } else if (heard == null || heard.isEmpty) {
@@ -522,6 +556,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   void _typed(String text) {
     final message = text.trim();
     if (message.isEmpty || _processing) return;
+    _byVoice = false;
     if (_waitingOnPayment) {
       _input.clear();
       _answerPayment(Heard(message, message), byVoice: false).then((done) {
@@ -721,7 +756,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   void _speak(String text, bool byVoice) {
     if (byVoice) {
-      app.talk(text);
+      app.talk(text, always: widget.bigMic);
     } else if (app.voice) {
       app.speak(text);
     }
@@ -1142,16 +1177,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
     ];
     return Column(
       children: [
-        PageHeader(
-          title: tr('BizAble Assistant'),
-          actions: [
-            BizIconButton(
-              icon: BizIcons.speaker,
-              label: tr('Read latest reply aloud'),
-              onPressed: () => app.speak(_latestReply),
+        widget.header ??
+            PageHeader(
+              title: tr('BizAble Assistant'),
+              actions: [
+                BizIconButton(
+                  icon: BizIcons.speaker,
+                  label: tr('Read latest reply aloud'),
+                  onPressed: () => app.speak(_latestReply),
+                ),
+              ],
             ),
-          ],
-        ),
         Expanded(
           child: Semantics(
             liveRegion: true,
@@ -1265,6 +1301,25 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
           ),
         ),
+        if (widget.bigMic)
+          _BigMic(
+            demo: _listening,
+            voice: _voice,
+            seconds: _seconds,
+            realVoice: app.speechInput.available || app.speechInput.onlineOn,
+            language: app.language.label,
+            typing: _typing,
+            onMic: _onMic,
+            onDone: _finishVoice,
+            onStop: _cancelVoice,
+            onType: () => setState(() => _typing = !_typing),
+            onCancelDemo: () => setState(() => _listening = false),
+            sample: AssistantBrain.sampleFor(app.products),
+            onUseSample: () => _send(AssistantBrain.sampleFor(app.products)),
+            controller: _input,
+            onSend: () => _typed(_input.text),
+          )
+        else
         _Composer(
           listening: _listening,
           voice: _voice,
@@ -2360,6 +2415,185 @@ class _Composer extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Simplified's mic: one big round button in the middle. Tap to speak, tap again when
+/// done; the small button beside it stops listening, or opens a box to type in.
+class _BigMic extends StatelessWidget {
+  const _BigMic({
+    required this.demo,
+    required this.voice,
+    required this.seconds,
+    required this.realVoice,
+    required this.language,
+    required this.typing,
+    required this.onMic,
+    required this.onDone,
+    required this.onStop,
+    required this.onType,
+    required this.onCancelDemo,
+    required this.sample,
+    required this.onUseSample,
+    required this.controller,
+    required this.onSend,
+  });
+
+  static const size = 88.0;
+
+  /// The "voice input is coming" panel, where the phone can't do speech to text (web).
+  final bool demo;
+  final _Voice voice;
+  final int seconds;
+  final bool realVoice;
+  final String language;
+  final bool typing;
+  final VoidCallback onMic;
+  final VoidCallback onDone;
+  final VoidCallback onStop;
+  final VoidCallback onType;
+  final VoidCallback onCancelDemo;
+  final String sample;
+  final VoidCallback onUseSample;
+  final TextEditingController controller;
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final still = MediaQuery.disableAnimationsOf(context);
+    final listening = voice == _Voice.listening;
+    final working = voice == _Voice.working;
+
+    final (String label, String status) = switch (voice) {
+      _Voice.listening => (
+          tr('Done speaking'),
+          tr('Listening in {language}… Tap the button when you’re done. {seconds} s', {
+            'language': language,
+            'seconds': '$seconds',
+          }),
+        ),
+      _Voice.working => (tr('Working out what you said…'), tr('Working out what you said…')),
+      _Voice.idle => (
+          realVoice ? tr('Speak to the assistant') : tr('Open voice input demo'),
+          tr('Tap to speak'),
+        ),
+    };
+
+    final circle = Semantics(
+      button: !working,
+      label: label,
+      onTap: working ? null : (listening ? onDone : onMic),
+      excludeSemantics: true,
+      child: Material(
+        color: listening ? p.error : p.teal,
+        shape: const CircleBorder(),
+        elevation: 6,
+        shadowColor: const Color(0x55071A23),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: working ? null : (listening ? onDone : onMic),
+          child: SizedBox.square(
+            dimension: size,
+            child: Center(
+              child: working && !still
+                  ? const SizedBox.square(
+                      dimension: 34,
+                      child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white),
+                    )
+                  : BizIcon(listening ? BizIcons.check : BizIcons.mic, color: Colors.white, size: 40),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Beside the big button: stop while listening, else the box to type in.
+    final Widget side = listening
+        ? BizIconButton(icon: BizIcons.close, label: tr('Stop listening'), size: 54, onPressed: onStop)
+        : working
+        ? const SizedBox.shrink()
+        : Tooltip(
+            message: typing ? tr('Close the typing box') : tr('Type instead'),
+            child: Semantics(
+              button: true,
+              label: typing ? tr('Close the typing box') : tr('Type instead'),
+              onTap: onType,
+              excludeSemantics: true,
+              child: Material(
+                color: typing ? p.tealLight : Colors.white,
+                shape: CircleBorder(side: BorderSide(color: p.border)),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onType,
+                  child: SizedBox.square(
+                    dimension: 54,
+                    child: Icon(typing ? Icons.keyboard_hide_outlined : Icons.keyboard_outlined, color: p.text),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: p.border)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + MediaQuery.paddingOf(context).bottom),
+        child: demo
+            ? _VoicePanel(onCancel: onCancelDemo, onUseSample: onUseSample, sample: sample)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (typing && voice == _Voice.idle) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: controller,
+                            autofocus: true,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => onSend(),
+                            decoration: InputDecoration(
+                              hintText: tr('Type a message…'),
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+                            ),
+                            style: TextStyle(color: p.text, fontSize: BizType.body),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        BizIconButton(icon: BizIcons.send, label: tr('Send message'), onPressed: onSend),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(child: Align(alignment: Alignment.centerLeft, child: side)),
+                      circle,
+                      const Expanded(child: SizedBox.shrink()),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    liveRegion: working,
+                    child: Text(
+                      status,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: listening ? p.text : p.muted,
+                        fontSize: BizType.readable,
+                        fontWeight: listening ? BizType.bold : null,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

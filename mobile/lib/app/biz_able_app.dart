@@ -4,6 +4,7 @@ import '../features/onboarding/onboarding_screen.dart';
 import 'app_state.dart';
 import 'biz_able_theme.dart';
 import 'main_shell.dart';
+import 'simple_shell.dart';
 import '../ui/widgets.dart';
 import '../l10n/l10n.dart';
 
@@ -81,7 +82,8 @@ class _BizAbleAppState extends State<BizAbleApp> {
         home: switch (appState.status) {
           AppStatus.starting => _Launch(waking: appState.serverWaking),
           AppStatus.failed => _Launch(error: appState.startError, onRetry: appState.start),
-          AppStatus.ready when appState.onboarded => MainShell(appState: appState),
+          AppStatus.ready when appState.onboarded =>
+            appState.simple ? SimpleShell(appState: appState) : MainShell(appState: appState),
           AppStatus.ready => OnboardingScreen(appState: appState),
         },
       ),
