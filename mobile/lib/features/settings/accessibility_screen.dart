@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_state.dart';
 import '../../app/biz_able_theme.dart';
 import '../../app/biz_scaffold.dart';
-import '../../ui/biz_icon.dart';
 import '../../ui/widgets.dart';
 import '../../l10n/l10n.dart';
 
@@ -11,8 +10,6 @@ class AccessibilityScreen extends StatelessWidget {
   const AccessibilityScreen({super.key, required this.appState});
 
   final AppState appState;
-
-  static const _rates = [(0.75, 'Slow'), (1.0, 'Normal'), (1.25, 'Fast')]; // shown through tr()
 
   @override
   Widget build(BuildContext context) {
@@ -86,69 +83,6 @@ class AccessibilityScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                    GroupLabel(tr('Voice assistance')),
-                    BizCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  tr('Speech rate'),
-                                  style: TextStyle(
-                                    fontWeight: BizType.semibold,
-                                    fontSize: BizType.body,
-                                    color: p.text,
-                                  ),
-                                ),
-                              ),
-                              DropdownButtonHideUnderline(
-                                child: Container(
-                                  constraints: const BoxConstraints(
-                                    minHeight: 44,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(color: p.border),
-                                    borderRadius: BorderRadius.circular(
-                                      BizRadius.sm,
-                                    ),
-                                  ),
-                                  child: DropdownButton<double>(
-                                    value: appState.speechRate,
-                                    items: [
-                                      for (final (rate, label) in _rates)
-                                        DropdownMenuItem(
-                                          value: rate,
-                                          child: Text(tr(label)),
-                                        ),
-                                    ],
-                                    onChanged: (rate) {
-                                      if (rate != null) {
-                                        appState.setSpeechRate(rate);
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          BizButton(
-                            label: tr('Preview voice'),
-                            icon: BizIcons.speaker,
-                            style: BizButtonStyle.secondary,
-                            expand: true,
-                            onPressed: () => appState.speak(
-                              tr('This is the BizAble voice preview. You can change the speaking speed anytime.'),
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ],

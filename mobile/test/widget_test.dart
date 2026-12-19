@@ -25,6 +25,8 @@ import 'package:biz_able_mobile/domain/invoice.dart';
 import 'package:biz_able_mobile/features/assistant/demo_entry_interpreter.dart';
 import 'package:biz_able_mobile/features/invoices/invoice_paper.dart';
 import 'package:biz_able_mobile/features/purchases/buy_screen.dart';
+import 'package:biz_able_mobile/features/settings/accessibility_screen.dart';
+import 'package:biz_able_mobile/features/settings/voice_screen.dart';
 import 'package:biz_able_mobile/features/invoices/invoices_screen.dart' show SellScreen;
 import 'package:biz_able_mobile/features/invoices/form_tagger.dart';
 import 'package:biz_able_mobile/features/invoices/voice_fill.dart';
@@ -416,6 +418,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
     appState.setLanguage(AppLanguage.english);
+  });
+
+  testWidgets('Profile: Accessibility and Voice & speech open different pages', (tester) async {
+    final appState = await pumpApp(tester, const Size(390, 844));
+    await tester.tap(navTooltip('Profile'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Accessibility & display'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccessibilityScreen), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('Speech rate'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Go back').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Voice & speech'));
+    await tester.tap(find.text('Voice & speech'));
+    await tester.pumpAndSettle();
+    expect(find.text('How BizAble speaks and listens'), findsOneWidget);
+    expect(find.text('Speech rate'), findsOneWidget);
+    expect(find.byType(VoiceScreen), findsOneWidget);
+    expect(find.byType(AccessibilityScreen), findsNothing);
+    // The speed chosen here shows on the Profile row.
+    await tester.tap(find.text('Normal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Slow').last);
+    await tester.pumpAndSettle();
+    expect(appState.speechRate, 0.75);
+    await tester.tap(find.bySemanticsLabel('Go back').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Slow'), findsOneWidget);
   });
 
   testWidgets('Home shows today from the sample business', (tester) async {

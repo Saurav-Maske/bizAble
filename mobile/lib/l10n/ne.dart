@@ -2450,4 +2450,21 @@ const ne = <String, String>{
       'टाइप गर्ने ठाउँ बन्द गर्नुहोस्',
   'Type instead':
       'बरु टाइप गर्नुहोस्',
+  // Voice & speech settings.
+  'Voice and speech settings. Speaking speed {rate}.':
+      'आवाज र बोलीका सेटिङ। बोल्ने गति {rate}।',
+  'How BizAble speaks and listens':
+      'BizAble कसरी बोल्छ र सुन्छ',
+  'Speaking':
+      'बोल्ने',
+  'Speaking to BizAble works in the phone app. Here you can type instead.':
+      'BizAble सँग बोल्ने सुविधा फोन एपमा चल्छ। यहाँ बरु टाइप गर्न सक्नुहुन्छ।',
+  'Nepali voice':
+      'नेपाली आवाज',
+  'Speaking speed, online voice and voice input':
+      'बोल्ने गति, अनलाइन आवाज र आवाजबाट लेख्ने',
+  'Online voice':
+      'अनलाइन आवाज',
+  'Voice input':
+      'आवाजबाट लेख्ने',
 };
